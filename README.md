@@ -17,13 +17,39 @@ Các lệnh dưới đây dành cho **Git Bash trên Windows**. Cần Python 3.1
 
 ```bash
 cd flezi-e3-tenant-support
-cp .env.example .env               # rồi mở .env, điền OPENAI_* và LANGSMITH_*
+cp .env.example .env               # rồi mở .env, chọn A hoặc B (xem "Cấu hình .env")
 
 python -m venv .venv
 source .venv/Scripts/activate      # đầu dòng lệnh sẽ hiện (.venv)
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
+
+### Cấu hình `.env`
+
+Project dùng được với **bất kỳ API tương thích OpenAI** nào. `.env.example` có sẵn hai lựa chọn; giữ một, xóa cái còn lại.
+
+| Biến | A: API key OpenAI riêng | B: Portal của khóa học |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Key của bạn (`sk-...`) | Key do khóa học cấp |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | `https://aiportalapi.stu-platform.live/jpe` |
+| `OPENAI_MODEL` | Một model nhỏ, rẻ, ví dụ `gpt-4o-mini` | Model của portal, ví dụ `DeepSeek-V4-Flash` |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | Hỏi giáo viên tên embedding model |
+
+- **`OPENAI_MODEL` phải có thật ở nhà cung cấp đã chọn.** Dùng tên model của portal với key OpenAI sẽ báo lỗi `404`, và ngược lại.
+- **Luôn ghi rõ `OPENAI_BASE_URL`.** Giá trị mặc định trong `src/config.py` là URL của portal.
+- **Không sửa `src/config.py` để điền cấu hình riêng.** Mọi giá trị riêng của máy bạn chỉ nằm trong `.env`.
+- Kiểm tra settings đã đọc đúng chưa (không in key ra màn hình):
+
+```bash
+python -c "from src.config import get_settings; s = get_settings(); print(s.openai_model, s.openai_base_url, bool(s.openai_api_key))"
+```
+
+**Nếu dùng API key OpenAI riêng (lựa chọn A):**
+
+- Đặt **hạn mức chi tiêu** trong trang Billing / Limits của tài khoản OpenAI, ví dụ 5–10 USD/tháng.
+- RAGAS (Task 9) gọi LLM rất nhiều lần: chạy thử 3 câu, xem trang Usage, rồi mới chạy đủ bộ test.
+- Trước mỗi commit, chạy `git status` và chắc chắn **không có `.env`**. Nếu lỡ đưa key lên GitHub, thu hồi key ngay trên trang OpenAI rồi tạo key mới; xóa commit thôi là không đủ.
 
 ### Mỗi lần mở terminal mới
 
