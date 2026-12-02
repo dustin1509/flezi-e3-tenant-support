@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tenant Support Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="layout">
+    <section class="chat">
+      <header>
+        <h1>Tenant Support Assistant</h1>
+        <button id="reset" type="button">New chat</button>
+      </header>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="chips" class="chips"></div>
+      <form id="form" class="composer">
+        <input id="input" type="text" placeholder="Ask about your lease, fees, rules or a repair…" autocomplete="off" required>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+    <aside class="steps">
+      <h2>Graph steps</h2>
+      <ol id="steps"></ol>
+      <p class="hint">intake → knowledge / ticketing → compose → verify</p>
+    </aside>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

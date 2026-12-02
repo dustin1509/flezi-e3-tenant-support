@@ -1,0 +1,16 @@
+fastapi>=0.115,<1.0
+langchain>=1.3,<2.0
+langchain-openai>=1.6,<2.0
+langgraph>=1.0,<2.0
+pydantic-settings>=2.0,<3.0
+python-dotenv>=1.0,<2.0
+uvicorn[standard]>=0.30,<1.0
+
+# RAG (week 1): local vector store
+langchain-chroma>=0.2
+# Evaluation (week 1): RAGAS baseline. Check the installed version's API before use.
+ragas>=0.2
+
+# Test dependencies
+httpx>=0.27,<1.0
+pytest>=8.0,<9.0
