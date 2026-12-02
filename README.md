@@ -1,1 +1,112 @@
 # flezi-e3-tenant-support
+
+Trợ lý hỗ trợ người thuê căn hộ (Tenant Support Assistant), dự án cá nhân để học Flezi-E3 Level 2.
+Cấu trúc theo sample NovaMart của tuần 1, bổ sung RAG, ticket schema, verification và RAGAS theo
+yêu cầu của domain **#20 Real estate / Tenant Support**.
+
+**Mục tiêu tuần 1:** trả lời câu hỏi về hợp đồng, phí, nội quy kèm trích dẫn điều khoản; tạo ticket
+sửa chữa dạng JSON có `intent` và `urgency`; có LangSmith trace từng bước và báo cáo RAGAS baseline.
+
+> Dữ liệu trong `data/raw/` là tài liệu **giả định** (tòa nhà Riverside Residences không có thật).
+
+## Cách chạy
+
+```bash
+cp .env.example .env            # điền OPENAI_* và LANGSMITH_*
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+.venv/bin/python -m src.ingestion.build_index   # Pipeline A: tạo vector index (sau khi làm TODO)
+.venv/bin/python app.py                          # mở http://localhost:7860
+.venv/bin/python -m pytest tests/ -q             # test offline, không gọi LLM
+.venv/bin/python -m eval.run_ragas               # RAGAS baseline (sau khi làm TODO)
+```
+
+Docker: `docker build -t tenant-support . && docker run --rm -p 7860:7860 --env-file .env tenant-support`
+
+## Luồng xử lý (LangGraph)
+
+```text
+START → intake → ┬─ knowledge ─┐
+                 ├─ ticketing ─┼→ compose → verify → END
+                 └─────────────┘   (câu hỏi ngoài phạm vi đi thẳng tới compose)
+```
+
+- **intake:** structured output → `IntakeResult(intents, urgency, issue_summary, ticket_id)`
+- **route:** code Python (không dùng LLM) chọn node tiếp theo; câu hỏi gồm cả hai loại thì chạy song song
+- **knowledge:** RAG trên tài liệu, trả lời kèm citation `(file, section)`
+- **ticketing:** tạo ticket hoặc tra trạng thái; không tìm thấy thì `NOT_FOUND`, không bịa
+- **compose:** gộp kết quả thành bản nháp `Answer`
+- **verify:** kiểm tra bằng code; không đạt thì trả safe error
+
+## Cấu trúc thư mục
+
+```text
+app.py                          # entry point (uvicorn)
+Dockerfile, .dockerignore       # container (non-root, HEALTHCHECK /health)
+data/
+  raw/                          # tài liệu nguồn: lease_contract, building_rules, fees, faq
+  tickets.json                  # kho ticket giả lập
+  manifest.csv                  # ingestion manifest (do build_index ghi)
+  index/                        # vector index (tạo ra khi chạy, không commit)
+eval/
+  testset.jsonl                 # bộ câu hỏi + ground truth (mục tiêu 30 câu)
+  run_ragas.py                  # chấm faithfulness, context precision
+  reports/                      # báo cáo baseline
+docs/decisions.md               # ghi chép quyết định thiết kế
+src/
+  paths.py, config.py           # đường dẫn, đọc .env
+  constants.py                  # tên node, quy tắc SLA, câu hỏi demo
+  llm.py, logging.py
+  schemas/                      # hợp đồng dữ liệu (Pydantic): intake, ticket, answer
+  ingestion/                    # Pipeline A: loaders → chunker → build_index
+  retrieval/retriever.py        # Pipeline B: tìm trong index đã có
+  agents/
+    shared/build.py             # build_agent() = create_agent + ToolRetryMiddleware
+    knowledge_agent/            # agent.py · prompts.py · tools.py (search_policy)
+    ticketing_agent/            # agent.py · prompts.py · tools.py · store.py
+  orchestrator/
+    state.py                    # TenantState: các key mà từng node sở hữu
+    intake.py                   # classify_intake (structured output)
+    routing.py                  # route_after_intake (code Python)
+    graph.py                    # StateGraph và các node
+  verification/checks.py        # verify_answer, safe_error
+  observability/tracing.py      # run_config cho LangSmith (request_id, tags)
+  apis/                         # FastAPI: /health, /api/chat (SSE), /api/chat/reset, /api/demo-questions
+web/                            # giao diện chat tối giản
+tests/                          # test offline; test_todo_week1.py là đặc tả cho các TODO
+```
+
+## Ánh xạ với 5 layer của harness
+
+| Layer | Thư mục |
+| --- | --- |
+| Orchestration | `orchestrator/` (graph, intake, routing) |
+| Context | `ingestion/`, `retrieval/`, prompts |
+| Tools | `agents/*/tools.py`, `agents/ticketing_agent/store.py` |
+| Verification | `schemas/`, `verification/` |
+| Operations | `observability/`, `logging.py`, `eval/` |
+
+## Phần đã có và phần cần tự làm
+
+**Đã có (chạy được):** config, API + SSE, web UI, Docker, schemas, routing, ticket store, SLA, khung graph, test.
+
+**Cần tự làm:** tìm `TODO(week-1)` trong code. Thứ tự gợi ý:
+
+- [ ] `ingestion/chunker.py` · `chunk_document`: chia theo heading, gắn `file` và `section`
+- [ ] `retrieval/retriever.py` · `get_embeddings`, `search`
+- [ ] `ingestion/build_index.py` · `build_index`: ghi Chroma và manifest
+- [ ] `agents/ticketing_agent/tools.py` · `create_repair_ticket`, `get_ticket_status`
+- [ ] `orchestrator/intake.py` · `classify_intake`: structured output + fallback
+- [ ] `orchestrator/graph.py` · `knowledge_node`, `ticketing_node`
+- [ ] `verification/checks.py` · `verify_answer`: 4 quy tắc
+- [ ] `eval/testset.jsonl`: mở rộng lên 30 câu (có câu không có đáp án, câu khẩn cấp, câu hỏi ghép)
+- [ ] `eval/run_ragas.py`: báo cáo baseline
+- [ ] Bật LangSmith trong `.env`, chụp trace từng node
+
+Mỗi khi xong một TODO, bỏ `@TODO` ở test tương ứng trong `tests/test_todo_week1.py` và cho nó pass.
+
+## Cần kiểm tra
+
+- Portal có cung cấp **embedding model** không. Nếu không, dùng embedding local cho Chroma.
+- API của **RAGAS** khác nhau giữa các phiên bản; xem tài liệu đúng phiên bản đã cài.

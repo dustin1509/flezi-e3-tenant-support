@@ -1,0 +1,8 @@
+{"id": "q01", "type": "policy", "question": "What is the late fee if I pay rent 7 days late?", "ground_truth": "A late fee of 2% of that month's rent, because rent was not paid by the 5th day.", "expected_sources": [["lease_contract.md", "4.3"]]}
+{"id": "q02", "type": "policy", "question": "Is there a fee if I pay on the 4th of the month?", "ground_truth": "No. Rent paid by the 5th day is on time and no fee applies.", "expected_sources": [["lease_contract.md", "4.1"]]}
+{"id": "q03", "type": "policy", "question": "The kitchen tap is leaking. Who pays for the repair?", "ground_truth": "The Landlord pays, because taps are fixtures supplied with the unit, unless the Tenant caused the damage.", "expected_sources": [["lease_contract.md", "5.1"]]}
+{"id": "q04", "type": "policy", "question": "Can I keep a cat?", "ground_truth": "Yes, with written approval from the Landlord and an extra pet deposit of 3,000,000 VND.", "expected_sources": [["lease_contract.md", "6.1"]]}
+{"id": "q05", "type": "policy", "question": "How much does a car parking slot cost?", "ground_truth": "1,500,000 VND per month.", "expected_sources": [["fees.md", "Parking fees"]]}
+{"id": "q06", "type": "policy", "question": "How fast is a leaking tap fixed?", "ground_truth": "A leaking tap is medium urgency, so a technician responds within 3 days.", "expected_sources": [["building_rules.md", "Maintenance service levels"]]}
+{"id": "q07", "type": "no_answer", "question": "Is there a swimming pool in the building?", "ground_truth": "The documents do not mention a swimming pool.", "expected_sources": []}
+{"id": "q08", "type": "policy", "question": "When are quiet hours?", "ground_truth": "From 22:00 to 07:00 every day.", "expected_sources": [["building_rules.md", "Quiet hours"]]}
