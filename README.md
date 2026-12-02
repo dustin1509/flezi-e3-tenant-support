@@ -11,18 +11,65 @@ sửa chữa dạng JSON có `intent` và `urgency`; có LangSmith trace từng 
 
 ## Cách chạy
 
-```bash
-cp .env.example .env            # điền OPENAI_* và LANGSMITH_*
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+Các lệnh dưới đây dành cho **Git Bash trên Windows**. Cần Python 3.12 hoặc 3.13 (`python --version`).
 
-.venv/bin/python -m src.ingestion.build_index   # Pipeline A: tạo vector index (sau khi làm TODO)
-.venv/bin/python app.py                          # mở http://localhost:7860
-.venv/bin/python -m pytest tests/ -q             # test offline, không gọi LLM
-.venv/bin/python -m eval.run_ragas               # RAGAS baseline (sau khi làm TODO)
+### Cài đặt (làm một lần)
+
+```bash
+cd flezi-e3-tenant-support
+cp .env.example .env               # rồi mở .env, điền OPENAI_* và LANGSMITH_*
+
+python -m venv .venv
+source .venv/Scripts/activate      # đầu dòng lệnh sẽ hiện (.venv)
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-Docker: `docker build -t tenant-support . && docker run --rm -p 7860:7860 --env-file .env tenant-support`
+### Mỗi lần mở terminal mới
+
+```bash
+cd flezi-e3-tenant-support
+source .venv/Scripts/activate
+```
+
+### Lệnh thường dùng (sau khi đã activate)
+
+```bash
+python -m src.ingestion.build_index   # Pipeline A: tạo vector index (sau khi làm TODO)
+python app.py                          # mở http://localhost:7860, dừng bằng Ctrl+C
+python -m pytest tests/ -q             # test offline, không gọi LLM
+python -m eval.run_ragas               # RAGAS baseline (sau khi làm TODO)
+deactivate                             # thoát venv
+```
+
+### Lỗi thường gặp trên Windows
+
+| Lỗi | Cách sửa |
+| --- | --- |
+| `Python was not found; run without arguments to install from the Microsoft Store` | Dùng `python` hoặc `py`, không dùng `python3`. Có thể tắt hẳn shortcut ở Settings → Apps → Advanced app settings → App execution aliases (tắt `python.exe`, `python3.exe`) |
+| `.venv/bin/pip: No such file or directory` | Trên Windows venv nằm ở `.venv/Scripts/`, không phải `.venv/bin/` |
+| `pip install` lỗi khi build `chromadb` hoặc `ragas` | Cài Python 3.12 rồi tạo lại venv: `rm -rf .venv && py -3.12 -m venv .venv` |
+| Tiếng Việt trong log bị lỗi font | Chạy `export PYTHONUTF8=1` trước khi chạy app |
+
+<details>
+<summary>macOS / Linux</summary>
+
+```bash
+cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest tests/ -q
+```
+
+</details>
+
+### Docker (tùy chọn)
+
+```bash
+docker build -t tenant-support .
+docker run --rm -p 7860:7860 --env-file .env tenant-support
+```
 
 ## Luồng xử lý (LangGraph)
 
